@@ -1,0 +1,7 @@
+interface:
+  display_name: "Firstup Plugin Sync"
+  short_description: "Compare Firstup plugins in OpenCode and Codex"
+  default_prompt: "Use $kb-plugin-sync to compare active Firstup plugins in OpenCode and Codex. Show proposed changes before applying them."
+
+policy:
+  allow_implicit_invocation: false
