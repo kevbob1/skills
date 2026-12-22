@@ -21,7 +21,7 @@ mkdir -p ~/.agents/skills
 ln -s ~/skills/kb-plugin-sync ~/.agents/skills/kb-plugin-sync
 ```
 
-Then invoke `kb-plugin-sync` in OpenCode or `$kb-plugin-sync` in Codex. It
+Then invoke `@kb-plugin-sync` in OpenCode or `$kb-plugin-sync` in Codex. It
 compares first and asks before changing either plugin setup.
 
 ### `kb-session-recap`

@@ -10,22 +10,30 @@ Use this skill on demand to compare the active Firstup plugin sets in OpenCode a
 
 ## Procedure
 
-1. **Read both active sets.** Run:
+1. **Read both active sets.** Run `server_url=$(opencode service status)` first. If it returns a running server URL, query that server explicitly:
 
    ```sh
-   opencode plugin list
+   opencode api --server "$server_url" get /api/plugin
+   ```
+
+   - If the status check does not return a running server URL, ask before starting OpenCode: startup can install missing packages and update unpinned plugins. If declined, stop. If the explicit API call fails, report the error rather than falling back to an autostarting command.
+   - For an authenticated server, use its existing `OPENCODE_PASSWORD` without displaying it. For the local managed OpenCode service, if needed, pass it only to the API command with `OPENCODE_PASSWORD=$(jq -er '.password' "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/service.json")` when that file supplies the service password.
+   - Use the structured response's `data` array. Confirm that `location.directory` is the intended scope (the server default for a global check). Include only IDs beginning `firstup.` with `state.status: active`; remove the prefix to get the marketplace name. If the inventory is empty, Firstup entries lack statuses, or configured Firstup plugins are absent from the response, report that verification is incomplete and stop. Check the global `opencode.json` or `opencode.jsonc` under `${XDG_CONFIG_HOME:-$HOME/.config}/opencode` for those configured entries.
+
+   For Codex, run:
+
+   ```sh
    codex plugin marketplace list --json
    codex plugin list --marketplace firstup-tools --available --json
    ```
 
-   - In OpenCode, include only active plugin IDs beginning `firstup.`; drop that prefix to get the marketplace plugin name. Ignore all external plugins.
-   - In Codex, include only `firstup-tools` entries with both `installed: true` and `enabled: true`. Report installed-but-disabled entries separately. Do not count plugins that are merely available in the catalog.
+   - From `installed`, include only `firstup-tools` entries with both `installed: true` and `enabled: true`. Report installed-but-disabled entries separately. Use `available` for catalog information only.
    - Confirm `firstup-tools` is present in Codex's marketplace list. If the CLI reports that the source is managed, preserve that source. Never try to replace or remove it to resolve a source mismatch.
    - If a command fails or either active list cannot be read, report the exact failure and stop before proposing installation changes.
 
 2. **Check versions and sources.**
 
-   - For OpenCode entries, use the source path from `opencode plugin list`. If it points into a marketplace checkout, read that plugin's `package.json` for its version and inspect the checkout's branch and working-tree status. If it is a package source, use the version reported by OpenCode.
+   - For OpenCode entries, use `source` from the structured inventory. For a local checkout, read the plugin's `package.json` under `source.path` and inspect the checkout's branch and working-tree status. For a package, use `source.version`.
    - For Codex, record the installed version from the list output. For uninstalled plugins, use the available catalog version from that same output when needed.
    - Keep plugin-set differences separate from version differences. The installed source/version is the evidence; do not infer equality from matching names alone.
 
@@ -51,11 +59,11 @@ Use this skill on demand to compare the active Firstup plugin sets in OpenCode a
    - Do not uninstall or disable Codex-only plugins without separate explicit approval.
    - Do not edit the marketplace repository, managed Codex configuration, or the OpenCode source checkout as part of reconciling the installed set.
 
-5. **Verify.** Re-run both plugin listings and compare the active sets again. Report the final set, remaining intentional differences, version mismatches, and any failed operation. Codex needs a new session to expose newly installed skills. OpenCode watches config changes; use `/reload` if its active listing has not updated.
+5. **Verify.** Repeat steps 1 and 2, using the same scope. Report the final set, remaining intentional differences, version mismatches, and any failed operation. Codex needs a new session to expose newly installed skills. OpenCode watches config changes; use `/reload` if its active inventory has not updated.
 
 ## Refreshing plugin content
 
 Plugin-set reconciliation does not itself update source content.
 
 - Codex checks configured Git marketplaces on app-server startup. For an explicit refresh, ask first, then run `codex plugin marketplace upgrade firstup-tools` and verify with `codex plugin list --marketplace firstup-tools`. The managed marketplace source is owned by enterprise configuration; do not edit or replace it.
-- OpenCode's Firstup plugins load from the local source paths shown by `opencode plugin list`. Report that checkout's branch, status, and package versions. Do not fetch, switch branches, merge, or pull over a dirty or non-main checkout without explicit approval. Codex and OpenCode may therefore show different versions until the OpenCode source checkout is safely updated.
+- For OpenCode plugins loaded from a local checkout, use the checkout identified in step 2. Compare its checked-out revision with the intended upstream before proposing an update. Preserve local changes and the chosen branch; get approval for the exact checkout update before applying it.
